@@ -88,6 +88,7 @@ input[type=checkbox]{accent-color:var(--green)}
 <button id="sigL">좌측 방향지시등 A</button><button id="hazard">비상등</button><button id="sigR">우측 방향지시등 F</button>
 </div>
 <div class="section"><div class="between"><b>핸들</b><span id="steerDisplay">0°</span></div><div class="bar"><div id="steerBar" class="fill blue"></div></div><div class="between"><b>현재 차로</b><span id="laneDisplay">3차로</span></div><small id="laneDescription">일반 주행 차로</small></div>
+<div class="section"><div class="between"><b>회생제동 강도</b><b id="regenText">OFF</b></div><input id="regen" type="range" min="0" max="5" step="1" value="0"><div class="between"><small>OFF</small><small>1</small><small>2</small><small>3</small><small>4</small><small>5</small></div><div class="between" style="margin-top:8px"><span>누적 회수 전력</span><b id="regenKwh">0.00 kWh</b></div><small><kbd>Y</kbd> 제동 더 걸기 · <kbd>H</kbd> 제동 빼기 (액셀을 떼면 단계에 따라 감속하며 배터리 충전)</small></div>
 </section>
 </div>
 <div>
@@ -125,7 +126,7 @@ input[type=checkbox]{accent-color:var(--green)}
 <section class="panel" style="margin-top:14px"><h2>운행 정산</h2><div class="between"><span>운임 수입</span><b id="revenue">₩0</b></div><div class="between"><span>수소 충전 비용</span><b id="fuelCost">₩0</b></div><div class="between"><span>전기 충전 비용</span><b id="electricCost">₩0</b></div><div class="between"><b>순이익</b><b id="net" class="good">₩0</b></div><small>운임 2,000원/km · 수소 12,000원/kg · 전기 190원/kWh</small></section>
 <section class="panel" style="margin-top:14px"><div class="between"><h2>운행 기록</h2><button id="clearLog">기록 지우기</button></div><div id="log"></div></section>
 </div></div>
-<section class="panel"><h2>키보드 안내</h2><div class="row"><span><kbd>↑</kbd> 가속</span><span><kbd>↓</kbd> 제동</span><span><kbd>←</kbd><kbd>→</kbd> 차로 변경</span><span><kbd>A</kbd> 좌측 깜빡이</span><span><kbd>F</kbd> 우측 깜빡이</span><span><kbd>B</kbd> 경적</span><span><kbd>Shift</kbd> 클러치</span></div><div class="row" style="margin-top:8px"><span><kbd>5</kbd> 1단</span><span><kbd>6</kbd> 2단</span><span><kbd>7</kbd> 3단</span><span><kbd>8</kbd> 4단</span><span><kbd>9</kbd> 5단</span><span><kbd>4</kbd> N</span><span><kbd>3</kbd> R1</span><span><kbd>2</kbd> R2</span><span><kbd>1</kbd> R3</span></div><div class="row" style="margin-top:8px"><span><kbd>W</kbd>+<kbd>O</kbd> 좌측 문 열기</span><span><kbd>W</kbd>+<kbd>P</kbd> 좌측 문 닫기</span><span><kbd>E</kbd>+<kbd>O</kbd> 우측 문 열기</span><span><kbd>E</kbd>+<kbd>P</kbd> 우측 문 닫기</span></div></section>
+<section class="panel"><h2>키보드 안내</h2><div class="row"><span><kbd>↑</kbd> 가속</span><span><kbd>↓</kbd> 제동</span><span><kbd>←</kbd><kbd>→</kbd> 차로 변경</span><span><kbd>A</kbd> 좌측 깜빡이</span><span><kbd>F</kbd> 우측 깜빡이</span><span><kbd>B</kbd> 경적</span><span><kbd>Y</kbd> 회생제동 +</span><span><kbd>H</kbd> 회생제동 −</span><span><kbd>Shift</kbd> 클러치</span></div><div class="row" style="margin-top:8px"><span><kbd>5</kbd> 1단</span><span><kbd>6</kbd> 2단</span><span><kbd>7</kbd> 3단</span><span><kbd>8</kbd> 4단</span><span><kbd>9</kbd> 5단</span><span><kbd>4</kbd> N</span><span><kbd>3</kbd> R1</span><span><kbd>2</kbd> R2</span><span><kbd>1</kbd> R3</span></div><div class="row" style="margin-top:8px"><span><kbd>W</kbd>+<kbd>O</kbd> 좌측 문 열기</span><span><kbd>W</kbd>+<kbd>P</kbd> 좌측 문 닫기</span><span><kbd>E</kbd>+<kbd>O</kbd> 우측 문 열기</span><span><kbd>E</kbd>+<kbd>P</kbd> 우측 문 닫기</span></div></section>
 </main>
 <footer style="text-align:center;padding:14px;color:var(--muted)">연두 Yeondoo FCEV · 경부고속도로 · 27석 · 시뮬레이션</footer>
 <script>
@@ -136,7 +137,7 @@ const STOPS=[["서울반포",0,24,0],["판교",22,3,2],["죽전",35,2,3],["동�
 const MAIN_STOPS=STOPS.map(p=>p[1]),STOP_NAMES=STOPS.map(p=>p[0]),STOP_PLAN=STOPS.map(p=>({b:p[2],a:p[3]})),LAST=STOPS.length-1;
 const REST_STOPS=[{name:"판교휴게소",km:18},{name:"천안호두휴게소",km:95},{name:"김천휴게소",km:255},{name:"경주휴게소",km:365}];
 let s,steerCooldown=0,audioCtx=null;
-function freshState(){return{speed:0,distance:0,lane:3,steer:0,mode:"manual",gear:"D1",manualGear:"1",clutch:false,leftDoor:false,rightDoor:false,doorBusy:false,signal:"off",hazard:false,passengers:0,h2:33,battery:47,revenue:0,fuelCost:0,electricCost:0,ac:false,heater:false,fan:3,cruise:null,paused:false,finished:false,stopIndex:0,log:[],doorTimer:null,boardDone:false,lastDirection:"forward",cargo:[false,false,false],restRequest:false,nextRestIndex:0,atRest:null}}
+function freshState(){return{speed:0,distance:0,lane:3,steer:0,mode:"manual",gear:"D1",manualGear:"1",clutch:false,leftDoor:false,rightDoor:false,doorBusy:false,signal:"off",hazard:false,passengers:0,h2:33,battery:47,revenue:0,fuelCost:0,electricCost:0,ac:false,heater:false,fan:3,cruise:null,paused:false,finished:false,stopIndex:0,log:[],doorTimer:null,boardDone:false,lastDirection:"forward",cargo:[false,false,false],restRequest:false,nextRestIndex:0,atRest:null,regen:0,regenKwh:0}}
 s=freshState();
 
 // --- 위치 저장 및 불러오기 ---
@@ -165,6 +166,7 @@ function doorBeep(kind){beep(kind==="open"?$("openFreq").value:$("closeFreq").va
 function shiftGear(g){if(s.mode!=="manual"){notify("자동변속 모드입니다. 수동변속으로 전환하세요.");return}if(!s.clutch){notify("변속하려면 Shift 클러치를 밟으세요.");return}const old=s.manualGear,oldDir=old==="N"?s.lastDirection:old.startsWith("R")?"reverse":"forward",newDir=g==="N"?null:g.startsWith("R")?"reverse":"forward";if(s.speed>.1&&newDir!==null&&newDir!==oldDir){notify("전진과 후진 사이의 변속은 완전히 정차한 뒤 가능합니다.");return}s.manualGear=g;if(newDir)s.lastDirection=newDir;if(g==="N"||g.startsWith("R"))s.cruise=null;notify(old+" → "+g+" 변속 완료");render()}
 function toggleMode(){if(s.speed>.1){notify("모드 변경은 완전 정차 상태에서 가능합니다.");return}s.mode=s.mode==="auto"?"manual":"auto";s.clutch=false;s.manualGear="1";s.gear="D1";s.cruise=null;notify(s.mode==="auto"?"자동변속 모드":"수동변속 모드");render()}
 function setClutch(v){if(s.mode!=="manual"){if(v)notify("클러치는 수동 모드에서만 작동합니다.");return}s.clutch=v;render()}
+function setRegen(n){n=clamp(Math.round(n),0,5);if(n===s.regen){render();return}s.regen=n;notify(n?"회생제동 "+n+"단":"회생제동 OFF");render()}
 function setSignal(v){s.hazard=false;s.signal=s.signal===v?"off":v;render()}
 
 /* 출입문은 주행 여부와 관계없이 언제든 열고 닫을 수 있음 */
@@ -208,12 +210,14 @@ function update(dt){
  else{s.steer+=(0-s.steer)*Math.min(1,dt*5);steerCooldown=0}
  steerCooldown=Math.max(0,steerCooldown-dt);
  const accel=pressed.has("ArrowUp"),brake=pressed.has("ArrowDown");
+ const v0=s.speed,rg=s.regen||0,fwd=canDrive()&&!gear().startsWith("R");
  if(s.cruise!==null&&canDrive()){if(s.speed<s.cruise-1)s.speed+=3*dt;else if(s.speed>s.cruise+1)s.speed-=3*dt}
  else if(accel&&canDrive())s.speed+=3*dt;
- else if(!accel&&!brake)s.speed=Math.max(0,s.speed-.25*dt);
+ else if(!accel&&!brake)s.speed=Math.max(0,s.speed-(.25+(fwd?rg*.9:0))*dt);
  if(brake){s.speed=Math.max(0,s.speed-6*dt);s.cruise=null}
  if(!canDrive()&&accel)s.speed=Math.max(0,s.speed-1.5*dt);
  s.speed=clamp(s.speed,0,capSpeed());
+ if(rg>0&&fwd&&s.speed<v0){const a=v0/3.6,b=s.speed/3.6,e=.5*14000*(a*a-b*b)/3.6e6*Math.min(.7,.2+.1*rg);s.battery=Math.min(47,s.battery+e);s.regenKwh=(s.regenKwh||0)+e}
  const km=s.speed*dt/3600;
  if(km>0&&s.speed>0){
   const rev=gear().startsWith("R");
@@ -255,7 +259,7 @@ function render(){
  $("h2Text").textContent=s.h2.toFixed(2)+" kg";$("batteryText").textContent=s.battery.toFixed(1)+" kWh";$("h2Bar").style.width=s.h2/33*100+"%";$("batteryBar").style.width=s.battery/47*100+"%";$("h2Bar").style.background=s.h2<5?"var(--red)":"var(--green)";
  $("revenue").textContent="₩"+fmt(s.revenue);$("fuelCost").textContent="₩"+fmt(s.fuelCost);$("electricCost").textContent="₩"+fmt(s.electricCost);const net=s.revenue-s.fuelCost-s.electricCost;$("net").textContent=(net<0?"−":"")+"₩"+fmt(Math.abs(net));$("net").className=net<0?"bad":"good";
  $("steerDisplay").textContent=Math.round(s.steer)+"°";$("steerBar").style.width=Math.abs(s.steer)/60*100+"%";$("laneDisplay").textContent=s.lane+"차로";$("laneDescription").textContent=s.distance<160?["버스전용차로","추월 차로","일반 주행 차로","시설 진출입 차로"][s.lane-1]:["추월 차로","주행 차로","시설 진출입 차로"][s.lane-1];
- $("cruiseText").textContent=s.cruise===null?"해제":s.cruise+" km/h";$("fanText").textContent=s.fan+"단";$("gearHelp").textContent=s.mode==="auto"?"자동변속 모드":"클러치를 밟고 변속";
+ $("cruiseText").textContent=s.cruise===null?"해제":s.cruise+" km/h";$("fanText").textContent=s.fan+"단";$("regenText").textContent=s.regen?s.regen+"단":"OFF";$("regen").value=s.regen;$("regenKwh").textContent=(s.regenKwh||0).toFixed(2)+" kWh";$("gearHelp").textContent=s.mode==="auto"?"자동변속 모드":"클러치를 밟고 변속";
  $("stopInfo").textContent=s.atRest?`${s.atRest}: 필요 시 정차 완료`:(s.stopIndex===LAST?STOP_NAMES[LAST]+": 하차 후 운행 종료":STOP_NAMES[s.stopIndex]+": "+(STOP_PLAN[s.stopIndex].a?"하차 "+STOP_PLAN[s.stopIndex].a+"명 · ":"")+"승차 "+STOP_PLAN[s.stopIndex].b+"명 예정 (버튼으로 승하차)");
  ["board1","board2","alight1","alight2"].forEach(id=>$(id).disabled=!atStop()||(!s.leftDoor&&!s.rightDoor));$("departBtn").disabled=!atStop()||s.finished;$("fuelBtn").disabled=!atStop()||s.h2>=32.999;$("chargeBtn").disabled=!atStop()||s.battery>=46.999;
  $("clutchBtn").classList.toggle("active",s.clutch);$("sigL").classList.toggle("active",s.signal==="left");$("sigR").classList.toggle("active",s.signal==="right");$("hazard").classList.toggle("active",s.hazard);
@@ -284,7 +288,7 @@ $("requestRest").onclick=()=>{const next=REST_STOPS.find(r=>r.km>s.distance+.1);
 document.querySelectorAll(".cruise").forEach(b=>b.onclick=()=>setCruise(Number(b.dataset.speed)));
 $("ac").onchange=e=>{s.ac=e.target.checked;if(s.ac){s.heater=false;$("heater").checked=false}render()};
 $("heater").onchange=e=>{s.heater=e.target.checked;if(s.heater){s.ac=false;$("ac").checked=false}render()};
-$("fan").oninput=e=>{s.fan=Number(e.target.value);render()};$("clearLog").onclick=()=>{s.log=[];$("log").innerHTML=""};
+$("fan").oninput=e=>{s.fan=Number(e.target.value);render()};$("regen").oninput=e=>setRegen(Number(e.target.value));$("regen").onchange=e=>e.target.blur();$("clearLog").onclick=()=>{s.log=[];$("log").innerHTML=""};
 ["1","2","3","4","5","N","R1","R2","R3"].forEach(g=>{const b=document.createElement("button");b.textContent=g;b.onclick=()=>shiftGear(g);$("gearButtons").appendChild(b)});
 function keyDown(e){
  if(e.target&&["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName))return;
@@ -295,7 +299,9 @@ function keyDown(e){
  if(e.code==="KeyB"){beep(220,.7);notify("경적 작동")}
  if(e.code==="KeyO"){if(pressed.has("KeyW"))setDoor("left",true);if(pressed.has("KeyE"))setDoor("right",true)}
  if(e.code==="KeyP"){if(pressed.has("KeyW"))setDoor("left",false);if(pressed.has("KeyE"))setDoor("right",false)}
- if(GEAR_MAP[e.code])shiftGear(GEAR_MAP[e.code])
+ if(GEAR_MAP[e.code])shiftGear(GEAR_MAP[e.code]);
+ if(e.code==="KeyY")setRegen((s.regen||0)+1);
+ if(e.code==="KeyH")setRegen((s.regen||0)-1)
 }
 function keyUp(e){pressed.delete(e.code);if((e.code==="ShiftLeft"||e.code==="ShiftRight")&&!pressed.has("ShiftLeft")&&!pressed.has("ShiftRight"))setClutch(false)}
 window.addEventListener("keydown",keyDown);window.addEventListener("keyup",keyUp);
