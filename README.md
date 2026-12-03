@@ -17,7 +17,7 @@ button:hover{border-color:var(--green)}button.active{background:#145c48;border-c
 main{max-width:1450px;margin:auto;padding:14px;display:grid;gap:14px}
 .grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:14px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}
-.hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:12px}
+.hud{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-bottom:12px}
 .metric{background:#0b1520;border:1px solid #24374a;border-radius:9px;padding:10px}
 .metric .value{font-size:23px;font-weight:750}.metric small{display:block}
 canvas{display:block;width:100%;border-radius:8px;background:#101b26}
@@ -65,6 +65,8 @@ input[type=checkbox]{accent-color:var(--green)}
 <div class="metric"><small>주행 거리</small><div class="value"><span id="distance">0.0</span> <small>km</small></div></div>
 <div class="metric"><small>기어</small><div class="value" id="gearDisplay">1</div></div>
 <div class="metric"><small>승객</small><div class="value"><span id="passengers">0</span><small> / 27명</small></div></div>
+<div class="metric"><small>다음 정류장 · <span id="nextName">판교</span></small><div class="value"><span id="nextDist">0.0</span> <small>km</small></div></div>
+<div class="metric"><small>다음 휴게소 · <span id="restName">판교휴게소</span></small><div class="value"><span id="restDist">0.0</span> <small>km</small></div></div>
 </section>
 <div class="grid">
 <div>
@@ -252,7 +254,7 @@ function drawRoad(){
 function drawMirror(id){const c=$(id),x=c.getContext("2d"),w=c.width,h=c.height;x.clearRect(0,0,w,h);x.fillStyle="#172b38";x.fillRect(0,0,w,h);x.fillStyle="#303c44";x.beginPath();x.moveTo(w*.35,0);x.lineTo(w*.65,0);x.lineTo(w,h);x.lineTo(0,h);x.closePath();x.fill();x.strokeStyle="#e2e7e9";x.setLineDash([10,10]);x.beginPath();x.moveTo(w*.5,0);x.lineTo(w*.5,h);x.stroke();x.setLineDash([])}
 function drawMap(){const c=$("map"),x=c.getContext("2d"),w=c.width,h=c.height;x.fillStyle="#101923";x.fillRect(0,0,w,h);const a=40,z=w-40,y=55;x.strokeStyle="#4c5b69";x.lineWidth=18;x.beginPath();x.moveTo(a,y);x.lineTo(z,y);x.stroke();x.strokeStyle="#238dff";x.lineWidth=7;x.beginPath();x.moveTo(a,y-7);x.lineTo(a+(z-a)*.385,y-7);x.stroke();x.strokeStyle="#a6b4c2";x.lineWidth=2;x.setLineDash([8,7]);x.beginPath();x.moveTo(a,y+2);x.lineTo(z,y+2);x.stroke();x.setLineDash([]);const names=[];STOPS.forEach((p,i)=>{const px=a+(z-a)*p[1]/416.2;x.fillStyle="#d9e7f2";x.beginPath();x.arc(px,y,4,0,Math.PI*2);x.fill();x.fillStyle="#dce8f4";x.font="10px sans-serif";x.fillText(p[0],clamp(px-14,2,w-40),y+(i%2?36:24))});REST_STOPS.forEach(r=>{const px=a+(z-a)*r.km/416.2;x.fillStyle="#ffc45c";x.beginPath();x.arc(px,y,5,0,Math.PI*2);x.fill();x.font="10px sans-serif";x.fillText("휴",px-5,y-14)});for(const p of names){const px=a+(z-a)*p.k/416.2;x.fillStyle=REST_STOPS.some(r=>r.name.startsWith(p.n))?"#ffc45c":"#d9e7f2";x.beginPath();x.arc(px,y,REST_STOPS.some(r=>r.name.startsWith(p.n))?5:4,0,Math.PI*2);x.fill();x.fillStyle="#dce8f4";x.font="12px sans-serif";x.fillText(p.n,clamp(px-25,2,w-85),y+25)}const p=a+(z-a)*s.distance/416.2;x.fillStyle="#fff";x.beginPath();x.arc(p,y,9,0,Math.PI*2);x.fill();x.strokeStyle="#49e0a0";x.lineWidth=3;x.stroke();x.fillStyle="#8fbaff";x.font="12px sans-serif";x.fillText("경부고속도로 · 휴게소는 필요 시 정차",a,120)}
 function render(){
- $("speed").textContent=Math.round(s.speed);$("distance").textContent=s.distance.toFixed(1);$("passengers").textContent=s.passengers;$("gearDisplay").textContent=gear();$("modeBadge").textContent=s.mode==="auto"?"자동변속":"수동변속";$("modeBtn").textContent=s.mode==="auto"?"수동변속으로 전환":"자동변속으로 전환";
+ $("speed").textContent=Math.round(s.speed);$("distance").textContent=s.distance.toFixed(1);$("passengers").textContent=s.passengers;{const ni=Math.min(LAST,s.stopIndex+1);$("nextName").textContent=s.stopIndex>=LAST?"종점":STOP_NAMES[ni];$("nextDist").textContent=s.stopIndex>=LAST?"0.0":Math.max(0,MAIN_STOPS[ni]-s.distance).toFixed(1);{const nr=REST_STOPS.find(r=>r.km>s.distance+.1);$("restName").textContent=nr?nr.name:"없음";$("restDist").textContent=nr?(nr.km-s.distance).toFixed(1):"-"}}$("gearDisplay").textContent=gear();$("modeBadge").textContent=s.mode==="auto"?"자동변속":"수동변속";$("modeBtn").textContent=s.mode==="auto"?"수동변속으로 전환":"자동변속으로 전환";
  $("clutchState").textContent=s.clutch?"밟음":"해제";$("signalState").textContent=s.hazard?"비상등":s.signal==="off"?"꺼짐":s.signal==="left"?"좌측":"우측";
  $("doorState").textContent=s.doorBusy?"문 닫는 중":s.leftDoor&&s.rightDoor?"양쪽 문 열림":s.leftDoor?"좌측 문 열림":s.rightDoor?"우측 문 열림":"모든 문 닫힘";
  $("state").textContent=s.finished?"운행 종료":s.paused?"일시정지":s.speed>0?"주행 중":atStop()?"정류장 정차":"정차";
