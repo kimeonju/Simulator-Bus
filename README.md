@@ -132,7 +132,11 @@ input[type=checkbox]{accent-color:var(--green)}
 <small>① 할인/할증을 고르고 ② 좌석을 클릭(여러 개 선택 가능) ③ <b>확인</b>을 누르면 빈 좌석은 승차, 승객 있는 좌석은 하차합니다. 승차한 승객에게는 그때 선택한 항목이 하차할 때까지 55원/km에 곱해집니다. <b>조건을 바꿔 다시 좌석을 선택하고 확인</b>하면 다른 조건으로 또 일괄 승차할 수 있습니다. (정차·문 열림 필요)</small></div>
 <div class="section"><h2>정류장 업무</h2><div class="row"><button id="departBtn">출발 준비</button></div><div class="row" style="margin-top:7px"><button id="fuelBtn">수소 충전</button><button id="chargeBtn">배터리 충전</button></div><div class="row" style="margin-top:7px"><button id="requestRest">다음 휴게소 정차 요청</button></div><small id="stopInfo">서울반포: 승차 24명 예정</small><small id="restInfo" style="display:block;margin-top:6px">필요 시 정차: 판교·천안호두·김천·경주 휴게소</small></div>
 </section>
-<section class="panel" style="margin-top:14px"><h2>냉난방</h2><div class="row"><label><input type="checkbox" id="ac"> 에어컨</label><label><input type="checkbox" id="heater"> 난방</label></div><div class="between"><label for="fan">송풍 단계</label><b id="fanText">OFF</b></div><input id="fan" type="range" min="0" max="5" step="1" value="0"><small>1단당 200W (5단 1,000W) · 가동 중 배터리에서 소모</small></section>
+<section class="panel" style="margin-top:14px"><h2>냉난방</h2>
+<div class="between"><label for="ac">에어컨 단계 <small>(1단 300W)</small></label><b id="acText">OFF</b></div><input id="ac" type="range" min="0" max="5" step="1" value="0">
+<div class="between"><label for="heater">난방 단계 <small>(1단 300W)</small></label><b id="heaterText">OFF</b></div><input id="heater" type="range" min="0" max="5" step="1" value="0">
+<div class="between"><label for="fan">송풍 단계 <small>(1단 200W)</small></label><b id="fanText">OFF</b></div><input id="fan" type="range" min="0" max="5" step="1" value="0">
+<div class="between status"><span>냉난방 소비 전력</span><b id="hvacW">0 W</b></div><small>에어컨과 난방은 동시에 사용할 수 없습니다(하나를 올리면 다른 하나는 OFF). 가동 중 배터리에서 소모됩니다.</small></section>
 <section class="panel" style="margin-top:14px"><h2>정속 주행</h2><div class="row"><button class="cruise" data-speed="85">85</button><button class="cruise" data-speed="90">90</button><button class="cruise" data-speed="95">95</button><button class="cruise" data-speed="100">100</button><button class="cruise" data-speed="105">105</button><button class="cruise" data-speed="110">110</button><button id="cruiseOff">해제</button></div><div class="status">설정 속도: <b id="cruiseText">해제</b></div></section>
 <section class="panel" style="margin-top:14px"><h2>운행 정산</h2><div class="between"><span>운임 수입</span><b id="revenue">₩0</b></div><div class="between"><span>수소 충전 비용</span><b id="fuelCost">₩0</b></div><div class="between"><span>전기 충전 비용</span><b id="electricCost">₩0</b></div><div class="between"><b>순이익</b><b id="net" class="good">₩0</b></div><small>운임 55원/km·승객 (할인/할증 곱 적용) · 수소 12,000원/kg · 전기 190원/kWh</small></section>
 <section class="panel" style="margin-top:14px"><div class="between"><h2>운행 기록</h2><button id="clearLog">기록 지우기</button></div><div id="log"></div></section>
@@ -149,8 +153,9 @@ const STOPS=[["서울반포",0,24,0],["판교",22,3,2],["죽전",35,2,3],["동�
 const MAIN_STOPS=STOPS.map(p=>p[1]),STOP_NAMES=STOPS.map(p=>p[0]),STOP_PLAN=STOPS.map(p=>({b:p[2],a:p[3]})),LAST=STOPS.length-1;
 const REST_STOPS=[{name:"판교휴게소",km:18},{name:"천안호두휴게소",km:95},{name:"김천휴게소",km:255},{name:"경주휴게소",km:365}];
 let s,steerCooldown=0,audioCtx=null;
-function freshState(){return{speed:0,distance:0,lane:3,steer:0,mode:"manual",gear:"D1",manualGear:"1",clutch:false,leftDoor:false,rightDoor:false,doorBusy:false,signal:"off",hazard:false,passengers:0,h2:33,battery:47,revenue:0,fuelCost:0,electricCost:0,ac:false,heater:false,fan:0,cruise:null,paused:false,finished:false,stopIndex:0,log:[],doorTimer:null,boardDone:false,lastDirection:"forward",cargo:[false,false,false],restRequest:false,nextRestIndex:0,atRest:null,regen:0,regenKwh:0,seats:Array(SEATS).fill(null),mods:[],sel:[]}}
+function freshState(){return{speed:0,distance:0,lane:3,steer:0,mode:"manual",gear:"D1",manualGear:"1",clutch:false,leftDoor:false,rightDoor:false,doorBusy:false,signal:"off",hazard:false,passengers:0,h2:33,battery:47,revenue:0,fuelCost:0,electricCost:0,ac:0,heater:0,fan:0,cruise:null,paused:false,finished:false,stopIndex:0,log:[],doorTimer:null,boardDone:false,lastDirection:"forward",cargo:[false,false,false],restRequest:false,nextRestIndex:0,atRest:null,regen:0,regenKwh:0,seats:Array(SEATS).fill(null),mods:[],sel:[]}}
 s=freshState();
+const hvacW=()=>s.fan*200+(s.ac||s.heater)*300;
 const modMul=()=>s.mods.reduce((a,k)=>a*MODS.find(m=>m[0]===k)[2],1);
 const syncPax=()=>{s.passengers=s.seats.filter(Boolean).length};
 const seatName=i=>i<21?(Math.floor(i/3)+1)+"ABC"[i%3]:"8"+"ABCD"[i-21];
@@ -163,7 +168,7 @@ $("savePosBtn").onclick=()=>{
 $("loadPosBtn").onclick=()=>{
  try{
   const saved=localStorage.getItem("yeondoo_bus_state");
-  if(saved){s=Object.assign(freshState(),JSON.parse(saved));if(!Array.isArray(s.seats)||s.seats.length!==SEATS)s.seats=Array(SEATS).fill(null);if(!Array.isArray(s.mods))s.mods=[];syncPax();s.stopIndex=Math.max(0,MAIN_STOPS.filter(m=>m<=s.distance+.08).length-1);notify("📂 저장된 운행 상태(위치)를 불러왔습니다.");render()}
+  if(saved){s=Object.assign(freshState(),JSON.parse(saved));if(!Array.isArray(s.seats)||s.seats.length!==SEATS)s.seats=Array(SEATS).fill(null);if(!Array.isArray(s.mods))s.mods=[];s.ac=+s.ac||0;s.heater=+s.heater||0;s.fan=Number(s.fan)||0;syncPax();s.stopIndex=Math.max(0,MAIN_STOPS.filter(m=>m<=s.distance+.08).length-1);notify("📂 저장된 운행 상태(위치)를 불러왔습니다.");render()}
   else notify("⚠️ 저장된 위치 데이터가 없습니다.");
  }catch(e){notify("❌ 위치 불러오기 실패")}
 };
@@ -262,7 +267,7 @@ function update(dt){
    else{s.distance+=km;earn(km);s.h2=Math.max(0,s.h2-km*.036)}
   }
  }
- if(s.fan>0)s.battery=Math.max(0,s.battery-s.fan*.2*dt/3600);
+ s.battery=Math.max(0,s.battery-hvacW()/1000*dt/3600);
  autoShift();render();
 }
 function drawRoad(){
@@ -288,7 +293,7 @@ function render(){
  $("h2Text").textContent=s.h2.toFixed(2)+" kg";$("batteryText").textContent=s.battery.toFixed(1)+" kWh";$("h2Bar").style.width=s.h2/33*100+"%";$("batteryBar").style.width=s.battery/47*100+"%";$("h2Bar").style.background=s.h2<5?"var(--red)":"var(--green)";
  $("revenue").textContent="₩"+fmt(s.revenue);$("fuelCost").textContent="₩"+fmt(s.fuelCost);$("electricCost").textContent="₩"+fmt(s.electricCost);const net=s.revenue-s.fuelCost-s.electricCost;$("net").textContent=(net<0?"−":"")+"₩"+fmt(Math.abs(net));$("net").className=net<0?"bad":"good";
  $("steerDisplay").textContent=Math.round(s.steer)+"°";$("steerBar").style.width=Math.abs(s.steer)/60*100+"%";$("laneDisplay").textContent=s.lane+"차로";$("laneDescription").textContent=s.distance<160?["버스전용차로","추월 차로","일반 주행 차로","시설 진출입 차로"][s.lane-1]:["추월 차로","주행 차로","시설 진출입 차로"][s.lane-1];
- $("cruiseText").textContent=s.cruise===null?"해제":s.cruise+" km/h";$("fanText").textContent=s.fan?s.fan+"단 · "+s.fan*200+"W":"OFF";$("fan").value=s.fan;$("regenText").textContent=s.regen?s.regen+"단":"OFF";$("regen").value=s.regen;$("regenKwh").textContent=(s.regenKwh||0).toFixed(2)+" kWh";$("gearHelp").textContent=s.mode==="auto"?"자동변속 모드":"클러치를 밟고 변속";
+ $("cruiseText").textContent=s.cruise===null?"해제":s.cruise+" km/h";$("fanText").textContent=s.fan?s.fan+"단 · "+s.fan*200+"W":"OFF";$("fan").value=s.fan;$("acText").textContent=s.ac?s.ac+"단 · "+s.ac*300+"W":"OFF";$("heaterText").textContent=s.heater?s.heater+"단 · "+s.heater*300+"W":"OFF";$("hvacW").textContent=fmt(hvacW())+" W";$("ac").value=s.ac;$("heater").value=s.heater;$("regenText").textContent=s.regen?s.regen+"단":"OFF";$("regen").value=s.regen;$("regenKwh").textContent=(s.regenKwh||0).toFixed(2)+" kWh";$("gearHelp").textContent=s.mode==="auto"?"자동변속 모드":"클러치를 밟고 변속";
  $("stopInfo").textContent=s.atRest?`${s.atRest}: 필요 시 정차 완료`:(s.stopIndex===LAST?STOP_NAMES[LAST]+": 하차 후 운행 종료":STOP_NAMES[s.stopIndex]+": "+(STOP_PLAN[s.stopIndex].a?"하차 "+STOP_PLAN[s.stopIndex].a+"명 · ":"")+"승차 "+STOP_PLAN[s.stopIndex].b+"명 예정 (좌석 선택 후 확인으로 승하차)");
  $("departBtn").disabled=!atStop()||s.finished;$("fuelBtn").disabled=!atStop()||s.h2>=32.999;$("chargeBtn").disabled=!atStop()||s.battery>=46.999;
  $("clutchBtn").classList.toggle("active",s.clutch);$("sigL").classList.toggle("active",s.signal==="left");$("sigR").classList.toggle("active",s.signal==="right");$("hazard").classList.toggle("active",s.hazard);
@@ -322,8 +327,8 @@ MODS.forEach(m=>{const b=document.createElement("button");b.textContent=m[1];b.d
 $("cruiseOff").onclick=()=>setCruise(null);
 $("requestRest").onclick=()=>{const next=REST_STOPS.find(r=>r.km>s.distance+.1);if(!next){notify("앞으로 남은 지정 휴게소가 없습니다.");return}s.restRequest=true;s.nextRestIndex=REST_STOPS.indexOf(next);notify(`${next.name} 정차 요청 접수 · 필요 시 정차`);render()};
 document.querySelectorAll(".cruise").forEach(b=>b.onclick=()=>setCruise(Number(b.dataset.speed)));
-$("ac").onchange=e=>{s.ac=e.target.checked;if(s.ac){s.heater=false;$("heater").checked=false}render()};
-$("heater").onchange=e=>{s.heater=e.target.checked;if(s.heater){s.ac=false;$("ac").checked=false}render()};
+$("ac").oninput=e=>{s.ac=Number(e.target.value);if(s.ac)s.heater=0;render()};
+$("heater").oninput=e=>{s.heater=Number(e.target.value);if(s.heater)s.ac=0;render()};
 $("fan").oninput=e=>{s.fan=Number(e.target.value);render()};$("regen").oninput=e=>setRegen(Number(e.target.value));$("regen").onchange=e=>e.target.blur();$("clearLog").onclick=()=>{s.log=[];$("log").innerHTML=""};
 ["1","2","3","4","5","N","R1","R2","R3"].forEach(g=>{const b=document.createElement("button");b.textContent=g;b.onclick=()=>shiftGear(g);$("gearButtons").appendChild(b)});
 function keyDown(e){
