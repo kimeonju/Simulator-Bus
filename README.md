@@ -44,12 +44,16 @@ input[type=checkbox]{accent-color:var(--green)}
 .cargo.small{flex:1}.cargo.large{flex:2}.cargo.open{background:#145c48;border-color:var(--green)}
 .cargo svg{width:100%;height:28px}
 .tag{display:inline-block;border:1px solid #3a5068;border-radius:20px;padding:2px 8px;color:var(--muted);font-size:12px}
+.seatmap{background:#0b1520;border:1px solid #26384a;border-radius:10px;padding:10px;display:grid;gap:6px;max-width:320px;margin:8px auto}
+.srow{display:grid;grid-template-columns:1fr 1fr 16px 1fr;gap:6px}.srow.last{grid-template-columns:repeat(4,1fr)}
+.seat{padding:6px 2px;font-size:11px;line-height:1.2;min-height:44px;user-select:none;-webkit-user-select:none}
+.seat.sel{outline:3px solid var(--amber);outline-offset:-2px}.seat.taken{background:#145c48;border-color:var(--green)}
 @media(max-width:850px){.grid{grid-template-columns:1fr}.hud{grid-template-columns:repeat(2,minmax(0,1fr))}.freq{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
-<div><h1>🚌 연두 Yeondoo FCEV</h1><small>경부고속도로 기반 · 27석 수소전기버스</small></div>
+<div><h1>🚌 연두 Yeondoo FCEV</h1><small>경부고속도로 기반 · 25석 수소전기버스</small></div>
 <div class="row">
 <button id="savePosBtn" style="border-color:var(--green);color:var(--green)">💾 위치 저장</button>
 <button id="loadPosBtn">📂 위치 불러오기</button>
@@ -64,7 +68,7 @@ input[type=checkbox]{accent-color:var(--green)}
 <div class="metric"><small>속도</small><div class="value"><span id="speed">0</span> <small>km/h</small></div></div>
 <div class="metric"><small>주행 거리</small><div class="value"><span id="distance">0.0</span> <small>km</small></div></div>
 <div class="metric"><small>기어</small><div class="value" id="gearDisplay">1</div></div>
-<div class="metric"><small>승객</small><div class="value"><span id="passengers">0</span><small> / 27명</small></div></div>
+<div class="metric"><small>승객</small><div class="value"><span id="passengers">0</span><small> / 25명</small></div></div>
 <div class="metric"><small>다음 정류장 · <span id="nextName">판교</span></small><div class="value"><span id="nextDist">0.0</span> <small>km</small></div></div>
 <div class="metric"><small>다음 휴게소 · <span id="restName">판교휴게소</span></small><div class="value"><span id="restDist">0.0</span> <small>km</small></div></div>
 </section>
@@ -121,26 +125,35 @@ input[type=checkbox]{accent-color:var(--green)}
 </div><small>짐칸 1은 짐칸 2·3의 절반 크기입니다.</small></div>
 <small>짐칸은 정차 상태에서만 조작할 수 있습니다.</small>
 </div>
-<div class="section"><h2>정류장 업무</h2><div class="row"><button id="board1">1명 승차</button><button id="board2">2명 승차</button><button id="alight1">1명 하차</button><button id="alight2">2명 하차</button></div><div class="row" style="margin-top:7px"><button id="departBtn">출발 준비</button></div><div class="row" style="margin-top:7px"><button id="fuelBtn">수소 충전</button><button id="chargeBtn">배터리 충전</button></div><div class="row" style="margin-top:7px"><button id="requestRest">다음 휴게소 정차 요청</button></div><small id="stopInfo">서울반포: 승차 24명 예정</small><small id="restInfo" style="display:block;margin-top:6px">필요 시 정차: 판교·천안호두·김천·경주 휴게소</small></div>
+<div class="section"><h2>승객 좌석 · 요금</h2>
+<div class="row" id="modBtns"></div>
+<div class="status">선택: <b id="modText">없음</b> · 적용 운임 <b id="fareText">55</b>원/km</div>
+<div class="seatmap" id="seatMap"></div><div class="status">선택 좌석: <b id="selText">없음</b></div><div class="row"><button id="selOk" style="border-color:var(--green);color:var(--green)">✔ 확인</button><button id="selCancel">✖ 취소</button></div>
+<small>① 할인/할증을 고르고 ② 좌석을 클릭(여러 개 선택 가능) ③ <b>확인</b>을 누르면 빈 좌석은 승차, 승객 있는 좌석은 하차합니다. 승차한 승객에게는 그때 선택한 항목이 하차할 때까지 55원/km에 곱해집니다. <b>조건을 바꿔 다시 좌석을 선택하고 확인</b>하면 다른 조건으로 또 일괄 승차할 수 있습니다. (정차·문 열림 필요)</small></div>
+<div class="section"><h2>정류장 업무</h2><div class="row"><button id="departBtn">출발 준비</button></div><div class="row" style="margin-top:7px"><button id="fuelBtn">수소 충전</button><button id="chargeBtn">배터리 충전</button></div><div class="row" style="margin-top:7px"><button id="requestRest">다음 휴게소 정차 요청</button></div><small id="stopInfo">서울반포: 승차 24명 예정</small><small id="restInfo" style="display:block;margin-top:6px">필요 시 정차: 판교·천안호두·김천·경주 휴게소</small></div>
 </section>
-<section class="panel" style="margin-top:14px"><h2>냉난방</h2><div class="row"><label><input type="checkbox" id="ac"> 에어컨</label><label><input type="checkbox" id="heater"> 난방</label></div><div class="between"><label for="fan">송풍 단계</label><b id="fanText">3단</b></div><input id="fan" type="range" min="1" max="5" value="3"></section>
+<section class="panel" style="margin-top:14px"><h2>냉난방</h2><div class="row"><label><input type="checkbox" id="ac"> 에어컨</label><label><input type="checkbox" id="heater"> 난방</label></div><div class="between"><label for="fan">송풍 단계</label><b id="fanText">OFF</b></div><input id="fan" type="range" min="0" max="5" step="1" value="0"><small>1단당 200W (5단 1,000W) · 가동 중 배터리에서 소모</small></section>
 <section class="panel" style="margin-top:14px"><h2>정속 주행</h2><div class="row"><button class="cruise" data-speed="85">85</button><button class="cruise" data-speed="90">90</button><button class="cruise" data-speed="95">95</button><button class="cruise" data-speed="100">100</button><button class="cruise" data-speed="105">105</button><button class="cruise" data-speed="110">110</button><button id="cruiseOff">해제</button></div><div class="status">설정 속도: <b id="cruiseText">해제</b></div></section>
-<section class="panel" style="margin-top:14px"><h2>운행 정산</h2><div class="between"><span>운임 수입</span><b id="revenue">₩0</b></div><div class="between"><span>수소 충전 비용</span><b id="fuelCost">₩0</b></div><div class="between"><span>전기 충전 비용</span><b id="electricCost">₩0</b></div><div class="between"><b>순이익</b><b id="net" class="good">₩0</b></div><small>운임 2,000원/km · 수소 12,000원/kg · 전기 190원/kWh</small></section>
+<section class="panel" style="margin-top:14px"><h2>운행 정산</h2><div class="between"><span>운임 수입</span><b id="revenue">₩0</b></div><div class="between"><span>수소 충전 비용</span><b id="fuelCost">₩0</b></div><div class="between"><span>전기 충전 비용</span><b id="electricCost">₩0</b></div><div class="between"><b>순이익</b><b id="net" class="good">₩0</b></div><small>운임 55원/km·승객 (할인/할증 곱 적용) · 수소 12,000원/kg · 전기 190원/kWh</small></section>
 <section class="panel" style="margin-top:14px"><div class="between"><h2>운행 기록</h2><button id="clearLog">기록 지우기</button></div><div id="log"></div></section>
 </div></div>
 <section class="panel"><h2>키보드 안내</h2><div class="row"><span><kbd>↑</kbd> 가속</span><span><kbd>↓</kbd> 제동</span><span><kbd>←</kbd><kbd>→</kbd> 차로 변경</span><span><kbd>A</kbd> 좌측 깜빡이</span><span><kbd>F</kbd> 우측 깜빡이</span><span><kbd>B</kbd> 경적</span><span><kbd>Y</kbd> 회생제동 +</span><span><kbd>H</kbd> 회생제동 −</span><span><kbd>Shift</kbd> 클러치</span></div><div class="row" style="margin-top:8px"><span><kbd>5</kbd> 1단</span><span><kbd>6</kbd> 2단</span><span><kbd>7</kbd> 3단</span><span><kbd>8</kbd> 4단</span><span><kbd>9</kbd> 5단</span><span><kbd>4</kbd> N</span><span><kbd>3</kbd> R1</span><span><kbd>2</kbd> R2</span><span><kbd>1</kbd> R3</span></div><div class="row" style="margin-top:8px"><span><kbd>W</kbd>+<kbd>O</kbd> 좌측 문 열기</span><span><kbd>W</kbd>+<kbd>P</kbd> 좌측 문 닫기</span><span><kbd>E</kbd>+<kbd>O</kbd> 우측 문 열기</span><span><kbd>E</kbd>+<kbd>P</kbd> 우측 문 닫기</span></div></section>
 </main>
-<footer style="text-align:center;padding:14px;color:var(--muted)">연두 Yeondoo FCEV · 경부고속도로 · 27석 · 시뮬레이션</footer>
+<footer style="text-align:center;padding:14px;color:var(--muted)">연두 Yeondoo FCEV · 경부고속도로 · 25석 · 시뮬레이션</footer>
 <script>
 "use strict";
-const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),fmt=n=>Math.round(n).toLocaleString("ko-KR"),CAPACITY=27,pressed=new Set();
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),fmt=n=>Math.round(n).toLocaleString("ko-KR"),SEATS=25,CAPACITY=SEATS,pressed=new Set();
+const BASE_FARE=55,MODS=[["transfer","환승 25% 할인",.75],["univ","대학생 10% 할인",.9],["senior","경로/중고생 15% 할인",.85],["child","초등생이하 10% 할인",.9],["night","심야 10% 할증",1.1]];
 const GEAR_MAP={Digit5:"1",Numpad5:"1",Digit6:"2",Numpad6:"2",Digit7:"3",Numpad7:"3",Digit8:"4",Numpad8:"4",Digit9:"5",Numpad9:"5",Digit4:"N",Numpad4:"N",Digit3:"R1",Numpad3:"R1",Digit2:"R2",Numpad2:"R2",Digit1:"R3",Numpad1:"R3"},FCAP={"1":25,"2":45,"3":70,"4":105,"5":197},RCAP={R1:10,R2:20,R3:30};
-const STOPS=[["서울반포",0,24,0],["판교",22,3,2],["죽전",35,2,3],["동탄",53,3,2],["평택지제",72,2,3],["천안아산",100,3,4],["오송",128,2,3],["신탄진",150,1,2],["대전",160,4,5],["옥천",180,1,2],["영동",208,1,2],["김천",245,3,3],["구미",285,2,4],["왜관",305,1,2],["대구",322,3,4],["동대구",330,2,3],["경산",340,1,2],["영천",355,1,2],["경주",375,2,3],["북울산",392,1,2],["울산시내",405,1,3],["부산센텀",416.2,0,27]];
+const STOPS=[["서울반포",0,24,0],["판교",22,3,2],["죽전",35,2,3],["동탄",53,3,2],["평택지제",72,2,3],["천안아산",100,3,4],["오송",128,2,3],["신탄진",150,1,2],["대전",160,4,5],["옥천",180,1,2],["영동",208,1,2],["김천",245,3,3],["구미",285,2,4],["왜관",305,1,2],["대구",322,3,4],["동대구",330,2,3],["경산",340,1,2],["영천",355,1,2],["경주",375,2,3],["북울산",392,1,2],["울산시내",405,1,3],["부산센텀",416.2,0,25]];
 const MAIN_STOPS=STOPS.map(p=>p[1]),STOP_NAMES=STOPS.map(p=>p[0]),STOP_PLAN=STOPS.map(p=>({b:p[2],a:p[3]})),LAST=STOPS.length-1;
 const REST_STOPS=[{name:"판교휴게소",km:18},{name:"천안호두휴게소",km:95},{name:"김천휴게소",km:255},{name:"경주휴게소",km:365}];
 let s,steerCooldown=0,audioCtx=null;
-function freshState(){return{speed:0,distance:0,lane:3,steer:0,mode:"manual",gear:"D1",manualGear:"1",clutch:false,leftDoor:false,rightDoor:false,doorBusy:false,signal:"off",hazard:false,passengers:0,h2:33,battery:47,revenue:0,fuelCost:0,electricCost:0,ac:false,heater:false,fan:3,cruise:null,paused:false,finished:false,stopIndex:0,log:[],doorTimer:null,boardDone:false,lastDirection:"forward",cargo:[false,false,false],restRequest:false,nextRestIndex:0,atRest:null,regen:0,regenKwh:0}}
+function freshState(){return{speed:0,distance:0,lane:3,steer:0,mode:"manual",gear:"D1",manualGear:"1",clutch:false,leftDoor:false,rightDoor:false,doorBusy:false,signal:"off",hazard:false,passengers:0,h2:33,battery:47,revenue:0,fuelCost:0,electricCost:0,ac:false,heater:false,fan:0,cruise:null,paused:false,finished:false,stopIndex:0,log:[],doorTimer:null,boardDone:false,lastDirection:"forward",cargo:[false,false,false],restRequest:false,nextRestIndex:0,atRest:null,regen:0,regenKwh:0,seats:Array(SEATS).fill(null),mods:[],sel:[]}}
 s=freshState();
+const modMul=()=>s.mods.reduce((a,k)=>a*MODS.find(m=>m[0]===k)[2],1);
+const syncPax=()=>{s.passengers=s.seats.filter(Boolean).length};
+const seatName=i=>i<21?(Math.floor(i/3)+1)+"ABC"[i%3]:"8"+"ABCD"[i-21];
 
 // --- 위치 저장 및 불러오기 ---
 $("savePosBtn").onclick=()=>{
@@ -150,7 +163,7 @@ $("savePosBtn").onclick=()=>{
 $("loadPosBtn").onclick=()=>{
  try{
   const saved=localStorage.getItem("yeondoo_bus_state");
-  if(saved){s=Object.assign(freshState(),JSON.parse(saved));s.stopIndex=Math.max(0,MAIN_STOPS.filter(m=>m<=s.distance+.08).length-1);notify("📂 저장된 운행 상태(위치)를 불러왔습니다.");render()}
+  if(saved){s=Object.assign(freshState(),JSON.parse(saved));if(!Array.isArray(s.seats)||s.seats.length!==SEATS)s.seats=Array(SEATS).fill(null);if(!Array.isArray(s.mods))s.mods=[];syncPax();s.stopIndex=Math.max(0,MAIN_STOPS.filter(m=>m<=s.distance+.08).length-1);notify("📂 저장된 운행 상태(위치)를 불러왔습니다.");render()}
   else notify("⚠️ 저장된 위치 데이터가 없습니다.");
  }catch(e){notify("❌ 위치 불러오기 실패")}
 };
@@ -196,7 +209,19 @@ function setDoor(side,open){
   render();
  },1000);
 }
-function serviceStop(dir,n){if(!atStop()||(!s.leftDoor&&!s.rightDoor)){notify("정류장에 정차하고 문을 열어 승객 승하차를 진행하세요.");return}if(s.atRest!==null){notify(s.atRest+" 정차 완료 · 휴식/점검 후 출발 준비를 누르세요.");s.boardDone=true;render();return}let a=0,b=0;if(dir==="alight"){a=Math.min(n,s.passengers);if(!a){notify("하차할 승객이 없습니다.");return}s.passengers-=a}else{b=Math.min(n,CAPACITY-s.passengers);if(!b){notify("만석입니다. 더 탈 수 없습니다.");return}s.passengers+=b}s.boardDone=true;notify((a?a+"명 하차":b+"명 승차")+" · 현재 "+s.passengers+"/"+CAPACITY+"명");render()}
+/* 좌석 클릭=선택/해제(복수 가능) → 확인: 빈 좌석은 승차(현재 선택한 할인/할증 부착), 승객 있는 좌석은 하차 */
+function seatToggle(i){s.sel=s.sel.includes(i)?s.sel.filter(k=>k!==i):[...s.sel,i];render()}
+function applySel(){
+ if(!s.sel.length){notify("좌석을 먼저 선택하세요.");return}
+ if(!atStop()||(!s.leftDoor&&!s.rightDoor)){notify("정류장에 정차하고 문을 열어야 승하차할 수 있습니다.");return}
+ if(s.atRest!==null){notify(s.atRest+" 정차 중에는 승하차할 수 없습니다. 출발 준비를 누르세요.");return}
+ const m=modMul(),t=s.mods.slice(),on=[],off=[];
+ s.sel.slice().sort((x,y)=>x-y).forEach(i=>{if(s.seats[i]){s.seats[i]=null;off.push(seatName(i))}else{s.seats[i]={m,t:t.slice()};on.push(seatName(i))}});
+ s.sel=[];syncPax();s.boardDone=true;
+ const label=t.length?t.map(k=>MODS.find(x=>x[0]===k)[1]).join("+"):"일반";
+ notify((on.length?on.length+"명 승차("+on.join(",")+") · "+label+" · "+ +(BASE_FARE*m).toFixed(2)+"원/km":"")+(on.length&&off.length?" / ":"")+(off.length?off.length+"명 하차("+off.join(",")+")":"")+" · 현재 "+s.passengers+"/"+CAPACITY+"명");
+ render()
+}
 function depart(){if(!atStop()){notify("정류장 또는 휴게소에 완전히 정차해야 합니다.");return}if(s.atRest!==null){notify(s.atRest+" 출발");s.atRest=null;s.restRequest=false;s.boardDone=true;render();return}if(s.stopIndex===LAST){s.finished=true;notify("부산센텀 종점. 운행 종료!");render();return}if(gear().startsWith("R")){notify("전진 기어를 선택하세요.");return}s.signal="left";notify("출발 준비 완료. ↑ 키로 가속하세요.");render()}
 function refuel(){if(!atStop()){notify("정류장 정차 상태에서 충전하세요.");return}const n=33-s.h2;if(n<.001){notify("수소가 가득 찼습니다.");return}s.h2=33;s.fuelCost+=n*12000;notify(`수소 ${n.toFixed(2)} kg 충전 · ${fmt(n*12000)}원`);render()}
 function recharge(){if(!atStop()){notify("정류장 정차 상태에서 충전하세요.");return}const n=47-s.battery;if(n<.001){notify("배터리가 가득 찼습니다.");return}s.battery=47;s.electricCost+=n*190;notify(`배터리 ${n.toFixed(1)} kWh 충전 · ${fmt(n*190)}원`);render()}
@@ -231,12 +256,13 @@ function update(dt){
    const target=MAIN_STOPS[Math.min(LAST,s.stopIndex+1)];
    let restHit=null;
    if(s.restRequest)restHit=REST_STOPS.find(r=>r.km>s.distance&&r.km<=s.distance+km);
-   if(restHit){s.distance=restHit.km;stopAtRest(restHit)}
-   else if(target-s.distance<=km){s.distance=target;stopAt(Math.min(LAST,s.stopIndex+1))}
-   else{s.distance+=km;s.revenue+=km*2000;s.h2=Math.max(0,s.h2-km*.036)}
+   const earn=d=>{s.revenue+=d*BASE_FARE*s.seats.reduce((a,p)=>a+(p?p.m:0),0)};
+   if(restHit){earn(restHit.km-s.distance);s.distance=restHit.km;stopAtRest(restHit)}
+   else if(target-s.distance<=km){earn(target-s.distance);s.distance=target;stopAt(Math.min(LAST,s.stopIndex+1))}
+   else{s.distance+=km;earn(km);s.h2=Math.max(0,s.h2-km*.036)}
   }
  }
- if(s.ac||s.heater)s.battery=Math.max(0,s.battery-.5*(s.fan/5)*dt/3600);
+ if(s.fan>0)s.battery=Math.max(0,s.battery-s.fan*.2*dt/3600);
  autoShift();render();
 }
 function drawRoad(){
@@ -252,8 +278,9 @@ function drawRoad(){
  if((s.signal!=="off"||s.hazard)&&Math.floor(performance.now()/400)%2===0){x.fillStyle="#ffbf45";x.font="bold 26px sans-serif";if(s.hazard||s.signal==="left")x.fillText("◀",w*.27,h*.78);if(s.hazard||s.signal==="right")x.fillText("▶",w*.68,h*.78)}
 }
 function drawMirror(id){const c=$(id),x=c.getContext("2d"),w=c.width,h=c.height;x.clearRect(0,0,w,h);x.fillStyle="#172b38";x.fillRect(0,0,w,h);x.fillStyle="#303c44";x.beginPath();x.moveTo(w*.35,0);x.lineTo(w*.65,0);x.lineTo(w,h);x.lineTo(0,h);x.closePath();x.fill();x.strokeStyle="#e2e7e9";x.setLineDash([10,10]);x.beginPath();x.moveTo(w*.5,0);x.lineTo(w*.5,h);x.stroke();x.setLineDash([])}
-function drawMap(){const c=$("map"),x=c.getContext("2d"),w=c.width,h=c.height;x.fillStyle="#101923";x.fillRect(0,0,w,h);const a=40,z=w-40,y=55;x.strokeStyle="#4c5b69";x.lineWidth=18;x.beginPath();x.moveTo(a,y);x.lineTo(z,y);x.stroke();x.strokeStyle="#238dff";x.lineWidth=7;x.beginPath();x.moveTo(a,y-7);x.lineTo(a+(z-a)*.385,y-7);x.stroke();x.strokeStyle="#a6b4c2";x.lineWidth=2;x.setLineDash([8,7]);x.beginPath();x.moveTo(a,y+2);x.lineTo(z,y+2);x.stroke();x.setLineDash([]);const names=[];STOPS.forEach((p,i)=>{const px=a+(z-a)*p[1]/416.2;x.fillStyle="#d9e7f2";x.beginPath();x.arc(px,y,4,0,Math.PI*2);x.fill();x.fillStyle="#dce8f4";x.font="10px sans-serif";x.fillText(p[0],clamp(px-14,2,w-40),y+(i%2?36:24))});REST_STOPS.forEach(r=>{const px=a+(z-a)*r.km/416.2;x.fillStyle="#ffc45c";x.beginPath();x.arc(px,y,5,0,Math.PI*2);x.fill();x.font="10px sans-serif";x.fillText("휴",px-5,y-14)});for(const p of names){const px=a+(z-a)*p.k/416.2;x.fillStyle=REST_STOPS.some(r=>r.name.startsWith(p.n))?"#ffc45c":"#d9e7f2";x.beginPath();x.arc(px,y,REST_STOPS.some(r=>r.name.startsWith(p.n))?5:4,0,Math.PI*2);x.fill();x.fillStyle="#dce8f4";x.font="12px sans-serif";x.fillText(p.n,clamp(px-25,2,w-85),y+25)}const p=a+(z-a)*s.distance/416.2;x.fillStyle="#fff";x.beginPath();x.arc(p,y,9,0,Math.PI*2);x.fill();x.strokeStyle="#49e0a0";x.lineWidth=3;x.stroke();x.fillStyle="#8fbaff";x.font="12px sans-serif";x.fillText("경부고속도로 · 휴게소는 필요 시 정차",a,120)}
+function drawMap(){const c=$("map"),x=c.getContext("2d"),w=c.width,h=c.height;x.fillStyle="#101923";x.fillRect(0,0,w,h);const a=40,z=w-40,y=55;x.strokeStyle="#4c5b69";x.lineWidth=18;x.beginPath();x.moveTo(a,y);x.lineTo(z,y);x.stroke();x.strokeStyle="#238dff";x.lineWidth=7;x.beginPath();x.moveTo(a,y-7);x.lineTo(a+(z-a)*.385,y-7);x.stroke();x.strokeStyle="#a6b4c2";x.lineWidth=2;x.setLineDash([8,7]);x.beginPath();x.moveTo(a,y+2);x.lineTo(z,y+2);x.stroke();x.setLineDash([]);STOPS.forEach((p,i)=>{const px=a+(z-a)*p[1]/416.2;x.fillStyle="#d9e7f2";x.beginPath();x.arc(px,y,4,0,Math.PI*2);x.fill();x.fillStyle="#dce8f4";x.font="10px sans-serif";x.fillText(p[0],clamp(px-14,2,w-40),y+(i%2?36:24))});REST_STOPS.forEach(r=>{const px=a+(z-a)*r.km/416.2;x.fillStyle="#ffc45c";x.beginPath();x.arc(px,y,5,0,Math.PI*2);x.fill();x.font="10px sans-serif";x.fillText("휴",px-5,y-14)});const p=a+(z-a)*s.distance/416.2;x.fillStyle="#fff";x.beginPath();x.arc(p,y,9,0,Math.PI*2);x.fill();x.strokeStyle="#49e0a0";x.lineWidth=3;x.stroke();x.fillStyle="#8fbaff";x.font="12px sans-serif";x.fillText("경부고속도로 · 휴게소는 필요 시 정차",a,120)}
 function render(){
+ syncPax();
  $("speed").textContent=Math.round(s.speed);$("distance").textContent=s.distance.toFixed(1);$("passengers").textContent=s.passengers;{const ni=Math.min(LAST,s.stopIndex+1);$("nextName").textContent=s.stopIndex>=LAST?"종점":STOP_NAMES[ni];$("nextDist").textContent=s.stopIndex>=LAST?"0.0":Math.max(0,MAIN_STOPS[ni]-s.distance).toFixed(1);{const nr=REST_STOPS.find(r=>r.km>s.distance+.1);$("restName").textContent=nr?nr.name:"없음";$("restDist").textContent=nr?(nr.km-s.distance).toFixed(1):"-"}}$("gearDisplay").textContent=gear();$("modeBadge").textContent=s.mode==="auto"?"자동변속":"수동변속";$("modeBtn").textContent=s.mode==="auto"?"수동변속으로 전환":"자동변속으로 전환";
  $("clutchState").textContent=s.clutch?"밟음":"해제";$("signalState").textContent=s.hazard?"비상등":s.signal==="off"?"꺼짐":s.signal==="left"?"좌측":"우측";
  $("doorState").textContent=s.doorBusy?"문 닫는 중":s.leftDoor&&s.rightDoor?"양쪽 문 열림":s.leftDoor?"좌측 문 열림":s.rightDoor?"우측 문 열림":"모든 문 닫힘";
@@ -261,20 +288,23 @@ function render(){
  $("h2Text").textContent=s.h2.toFixed(2)+" kg";$("batteryText").textContent=s.battery.toFixed(1)+" kWh";$("h2Bar").style.width=s.h2/33*100+"%";$("batteryBar").style.width=s.battery/47*100+"%";$("h2Bar").style.background=s.h2<5?"var(--red)":"var(--green)";
  $("revenue").textContent="₩"+fmt(s.revenue);$("fuelCost").textContent="₩"+fmt(s.fuelCost);$("electricCost").textContent="₩"+fmt(s.electricCost);const net=s.revenue-s.fuelCost-s.electricCost;$("net").textContent=(net<0?"−":"")+"₩"+fmt(Math.abs(net));$("net").className=net<0?"bad":"good";
  $("steerDisplay").textContent=Math.round(s.steer)+"°";$("steerBar").style.width=Math.abs(s.steer)/60*100+"%";$("laneDisplay").textContent=s.lane+"차로";$("laneDescription").textContent=s.distance<160?["버스전용차로","추월 차로","일반 주행 차로","시설 진출입 차로"][s.lane-1]:["추월 차로","주행 차로","시설 진출입 차로"][s.lane-1];
- $("cruiseText").textContent=s.cruise===null?"해제":s.cruise+" km/h";$("fanText").textContent=s.fan+"단";$("regenText").textContent=s.regen?s.regen+"단":"OFF";$("regen").value=s.regen;$("regenKwh").textContent=(s.regenKwh||0).toFixed(2)+" kWh";$("gearHelp").textContent=s.mode==="auto"?"자동변속 모드":"클러치를 밟고 변속";
- $("stopInfo").textContent=s.atRest?`${s.atRest}: 필요 시 정차 완료`:(s.stopIndex===LAST?STOP_NAMES[LAST]+": 하차 후 운행 종료":STOP_NAMES[s.stopIndex]+": "+(STOP_PLAN[s.stopIndex].a?"하차 "+STOP_PLAN[s.stopIndex].a+"명 · ":"")+"승차 "+STOP_PLAN[s.stopIndex].b+"명 예정 (버튼으로 승하차)");
- ["board1","board2","alight1","alight2"].forEach(id=>$(id).disabled=!atStop()||(!s.leftDoor&&!s.rightDoor));$("departBtn").disabled=!atStop()||s.finished;$("fuelBtn").disabled=!atStop()||s.h2>=32.999;$("chargeBtn").disabled=!atStop()||s.battery>=46.999;
+ $("cruiseText").textContent=s.cruise===null?"해제":s.cruise+" km/h";$("fanText").textContent=s.fan?s.fan+"단 · "+s.fan*200+"W":"OFF";$("fan").value=s.fan;$("regenText").textContent=s.regen?s.regen+"단":"OFF";$("regen").value=s.regen;$("regenKwh").textContent=(s.regenKwh||0).toFixed(2)+" kWh";$("gearHelp").textContent=s.mode==="auto"?"자동변속 모드":"클러치를 밟고 변속";
+ $("stopInfo").textContent=s.atRest?`${s.atRest}: 필요 시 정차 완료`:(s.stopIndex===LAST?STOP_NAMES[LAST]+": 하차 후 운행 종료":STOP_NAMES[s.stopIndex]+": "+(STOP_PLAN[s.stopIndex].a?"하차 "+STOP_PLAN[s.stopIndex].a+"명 · ":"")+"승차 "+STOP_PLAN[s.stopIndex].b+"명 예정 (좌석 선택 후 확인으로 승하차)");
+ $("departBtn").disabled=!atStop()||s.finished;$("fuelBtn").disabled=!atStop()||s.h2>=32.999;$("chargeBtn").disabled=!atStop()||s.battery>=46.999;
  $("clutchBtn").classList.toggle("active",s.clutch);$("sigL").classList.toggle("active",s.signal==="left");$("sigR").classList.toggle("active",s.signal==="right");$("hazard").classList.toggle("active",s.hazard);
  $("cargoState").textContent=s.cargo.every(v=>!v)?"모든 짐칸 닫힘":s.cargo.map((v,i)=>v?`짐칸 ${i+1} 열림`:null).filter(Boolean).join(" · ");s.cargo.forEach((v,i)=>$("cargoBox"+(i+1)).classList.toggle("open",v));
  $("openFreqText").textContent=$("openFreq").value;$("closeFreqText").textContent=$("closeFreq").value;
  document.querySelectorAll(".cruise").forEach(b=>b.classList.toggle("active",Number(b.dataset.speed)===s.cruise));document.querySelectorAll("#gearButtons button").forEach(b=>b.classList.toggle("active",b.textContent===gear()));
+ document.querySelectorAll("#modBtns button").forEach(b=>b.classList.toggle("active",s.mods.includes(b.dataset.mod)));
+ $("modText").textContent=s.mods.length?s.mods.map(k=>MODS.find(m=>m[0]===k)[1]).join(" + "):"없음";$("fareText").textContent=+(BASE_FARE*modMul()).toFixed(2);
+ document.querySelectorAll(".seat").forEach((b,i)=>{const p=s.seats[i],t=seatName(i)+(p?" ×"+ +p.m.toFixed(3):"");if(b.dataset.t!==t){b.dataset.t=t;b.textContent=t;b.title=p?(p.t.length?p.t.map(k=>MODS.find(m=>m[0]===k)[1]).join("+"):"일반")+" · "+ +(BASE_FARE*p.m).toFixed(2)+"원/km":"빈 좌석"}b.classList.toggle("taken",!!p);b.classList.toggle("sel",s.sel.includes(i))});$("selText").textContent=s.sel.length?s.sel.slice().sort((x,y)=>x-y).map(i=>seatName(i)+(s.seats[i]?"(하차)":"(승차)")).join(", "):"없음";$("selOk").disabled=!s.sel.length;$("selCancel").disabled=!s.sel.length;
  drawRoad();drawMirror("mirrorL");drawMirror("mirrorR");drawMap()
 }
 function bindHold(id,key){const el=$(id);el.addEventListener("pointerdown",e=>{e.preventDefault();pressed.add(key);if(el.setPointerCapture)el.setPointerCapture(e.pointerId)});const release=()=>pressed.delete(key);el.addEventListener("pointerup",release);el.addEventListener("pointercancel",release);el.addEventListener("lostpointercapture",release);el.addEventListener("contextmenu",e=>e.preventDefault())}
 bindHold("accelerate","ArrowUp");bindHold("brake","ArrowDown");bindHold("left","ArrowLeft");bindHold("right","ArrowRight");
 $("modeBtn").onclick=toggleMode;
 $("pauseBtn").onclick=()=>{s.paused=!s.paused;$("pauseBtn").textContent=s.paused?"운행 재개":"일시정지";notify(s.paused?"일시정지":"운행 재개");render()};
-$("resetBtn").onclick=()=>{clearTimeout(s.doorTimer);pressed.clear();s=freshState();steerCooldown=0;$("pauseBtn").textContent="일시정지";$("log").innerHTML="";notify("초기화 완료. 수동변속 1단 · 정원 27석.");render()};
+$("resetBtn").onclick=()=>{clearTimeout(s.doorTimer);pressed.clear();s=freshState();steerCooldown=0;$("pauseBtn").textContent="일시정지";$("log").innerHTML="";notify("초기화 완료. 수동변속 1단 · 정원 25석.");render()};
 $("clutchBtn").onclick=()=>setClutch(!s.clutch);$("sigL").onclick=()=>setSignal("left");$("sigR").onclick=()=>setSignal("right");
 $("hazard").onclick=()=>{s.hazard=!s.hazard;s.signal="off";render()};$("horn").onclick=()=>{beep(220,.7);notify("경적 작동")};$("center").onclick=()=>{s.steer=0;render()};
 $("openL").onclick=()=>setDoor("left",true);$("closeL").onclick=()=>setDoor("left",false);
@@ -284,7 +314,11 @@ for(let i=1;i<=3;i++){
  $("cargo"+i+"Open").onclick=()=>{if(s.speed>.1){notify("정차 후 짐칸을 조작하세요.");return}s.cargo[i-1]=true;s.cruise=null;notify("하부 짐칸 "+i+" 열림");render()};
  $("cargo"+i+"Close").onclick=()=>{if(s.speed>.1){notify("주행 중에는 짐칸을 조작할 수 없습니다.");return}s.cargo[i-1]=false;notify("하부 짐칸 "+i+" 닫힘");render()}
 }
-[["board1","board",1],["board2","board",2],["alight1","alight",1],["alight2","alight",2]].forEach(([id,d,n])=>$(id).onclick=()=>serviceStop(d,n));$("departBtn").onclick=depart;$("fuelBtn").onclick=refuel;$("chargeBtn").onclick=recharge;
+$("selOk").onclick=applySel;$("selCancel").onclick=()=>{s.sel=[];notify("좌석 선택 취소");render()};$("departBtn").onclick=depart;$("fuelBtn").onclick=refuel;$("chargeBtn").onclick=recharge;
+MODS.forEach(m=>{const b=document.createElement("button");b.textContent=m[1];b.dataset.mod=m[0];b.onclick=()=>{s.mods=s.mods.includes(m[0])?s.mods.filter(k=>k!==m[0]):[...s.mods,m[0]];render()};$("modBtns").appendChild(b)});
+{const map=$("seatMap");let idx=0;const mk=()=>{const i=idx++,b=document.createElement("button");b.className="seat";b.onclick=()=>seatToggle(i);return b};
+ for(let r=0;r<7;r++){const row=document.createElement("div");row.className="srow";row.append(mk(),mk(),document.createElement("div"),mk());map.appendChild(row)}
+ const last=document.createElement("div");last.className="srow last";for(let k=0;k<4;k++)last.appendChild(mk());map.appendChild(last)}
 $("cruiseOff").onclick=()=>setCruise(null);
 $("requestRest").onclick=()=>{const next=REST_STOPS.find(r=>r.km>s.distance+.1);if(!next){notify("앞으로 남은 지정 휴게소가 없습니다.");return}s.restRequest=true;s.nextRestIndex=REST_STOPS.indexOf(next);notify(`${next.name} 정차 요청 접수 · 필요 시 정차`);render()};
 document.querySelectorAll(".cruise").forEach(b=>b.onclick=()=>setCruise(Number(b.dataset.speed)));
@@ -311,7 +345,7 @@ window.addEventListener("blur",()=>{pressed.clear();s.steer=0;steerCooldown=0;if
 document.addEventListener("visibilitychange",()=>{if(document.hidden){pressed.clear();steerCooldown=0}});
 let last=performance.now();
 function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;update(dt);requestAnimationFrame(frame)}
-log("준비 완료. 경부고속도로 노선 · 수동변속 기본 · 27석.");
+log("준비 완료. 경부고속도로 노선 · 수동변속 기본 · 25석.");
 log("출입문은 주행 여부와 관계없이 언제든 열고 닫을 수 있습니다.");
 render();requestAnimationFrame(frame);
 </script>
